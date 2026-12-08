@@ -12,7 +12,6 @@ esphome:
   friendly_name: TECH RS gateway
   includes:
     - ../components/tech_rs_gateway/
-    - ../components/tech_rs_gateway/gateway.h
   on_boot:
     priority: -100
     then:
