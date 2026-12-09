@@ -6,16 +6,24 @@ substitutions:
   uart_tx_pin: GPIO3
   peripheral_enable_pin: GPIO4
   experimental_actions: 'false'
+  # Password that unlocks changes on the web page. Empty keeps the page read-only.
+  # Set it from secrets in a local file; avoid the characters " and \.
+  write_password: ''
 
 esphome:
   name: ${device_name}
   friendly_name: TECH RS gateway
+  platformio_options:
+    build_flags:
+      # Firmware upload over HTTP (/update) only while the setup portal is active;
+      # otherwise anyone on the network could replace the firmware without a password.
+      - -DUSE_WEBSERVER_OTA_DISABLED
   includes:
     - ../components/tech_rs_gateway/
   on_boot:
     priority: -100
     then:
-      - lambda: TechGateway::instance().start(id(tech_uart), ${experimental_actions});
+      - lambda: TechGateway::instance().start(id(tech_uart), ${experimental_actions}, "${write_password}");
 
 esp32:
   board: esp32-c3-devkitm-1
@@ -35,6 +43,7 @@ api:
   reboot_timeout: 0s
 ota:
   - platform: esphome
+    id: ota_esphome
 logger:
   hardware_uart: USB_SERIAL_JTAG
   level: INFO

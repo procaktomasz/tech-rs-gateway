@@ -2,7 +2,8 @@
 /**
  * @file Binds page events and starts menu refresh after all shared UI scripts.
  * Loaded once at the end of index.html. Opening the page does not submit writes;
- * controller/settings changes originate only from explicit editor confirmation.
+ * controller/settings changes originate only from explicit editor confirmation,
+ * and only after the page has been unlocked with the gateway password.
  */
 
 for (const key of Object.keys(groups)) {
@@ -24,8 +25,9 @@ $('refresh').onclick = load;
 $('detail-close').onclick = () => $('detail').close();
 $('about').onclick = () => showDetail(null);
 $('complex-close').onclick = () => $('complex').close();
-$('mqtt-open').onclick = openMqtt;
+$('mqtt-open').onclick = () => (unlocked() ? openMqtt() : openUnlock(openMqtt));
 $('mqtt-close').onclick = () => $('mqtt-dialog').close();
+initializeWriteLock();
 initializeMqttSettings();
 $('language').onchange = () => setLanguage($('language').value);
 let preferred = 'en';

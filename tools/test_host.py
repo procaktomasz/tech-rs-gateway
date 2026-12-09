@@ -14,6 +14,7 @@ TESTS = {
     "api": ["menu_api.cpp"],
     "mqtt_projection": ["mqtt_projection.cpp"],
     "mqtt_settings": ["mqtt_settings.cpp"],
+    "write_lock": ["write_lock.cpp"],
 }
 CORE = [
     "controller_service.cpp",

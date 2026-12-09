@@ -11,7 +11,7 @@ bool MenuApi::authorized(const std::optional<std::string>& token,
 
 ApiResponse MenuApi::menu(ControllerService& service, const std::string& group,
                           const std::string& offset, uint32_t now, const std::string& token,
-                          size_t heap) {
+                          size_t heap, std::optional<uint32_t> unlock_seconds) {
     int start;
 
     if ((group != "MU" && group != "MI" && group != "MS" && group != "SU") ||
@@ -25,15 +25,17 @@ ApiResponse MenuApi::menu(ControllerService& service, const std::string& group,
     const auto boolean = [](bool value) {
         return value ? "true" : "false";
     };
-    std::string body = "{\"online\":" + std::string(boolean(state.online)) +
-                       ",\"experimental_actions\":" + boolean(state.experimental_actions) +
-                       ",\"overflow\":" + boolean(state.overflow) +
-                       ",\"busy\":" + boolean(state.busy()) + ",\"poll_age\":" +
-                       (state.poll_age_ms ? std::to_string(*state.poll_age_ms / 1000) : "null") +
-                       ",\"missing_items\":" + std::to_string(state.missing_items) +
-                       ",\"heap_free\":" + std::to_string(heap) +
-                       ",\"result\":" + state.result.json() + ",\"token\":" + quote(token) +
-                       ",\"items\":[";
+    std::string body =
+        "{\"online\":" + std::string(boolean(state.online)) +
+        ",\"experimental_actions\":" + boolean(state.experimental_actions) +
+        ",\"overflow\":" + boolean(state.overflow) + ",\"busy\":" + boolean(state.busy()) +
+        ",\"poll_age\":" +
+        (state.poll_age_ms ? std::to_string(*state.poll_age_ms / 1000) : "null") +
+        ",\"missing_items\":" + std::to_string(state.missing_items) +
+        ",\"heap_free\":" + std::to_string(heap) + ",\"result\":" + state.result.json() +
+        ",\"token\":" + quote(token) +
+        ",\"unlock_seconds\":" + (unlock_seconds ? std::to_string(*unlock_seconds) : "null") +
+        ",\"items\":[";
     bool first = true;
 
     for (const auto& row : page.rows) {

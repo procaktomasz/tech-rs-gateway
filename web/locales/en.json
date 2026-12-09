@@ -29,7 +29,18 @@
         "readonly": "Read only",
         "raw": "Protocol data",
         "empty": "No items yet. The controller sends them gradually.",
-        "help": "Numeric editors use raw protocol values. Complex schedules, curves and actions without a verified write format are read-only, with original data available. Loading the entire menu can take several minutes."
+        "help": "Numeric editors use raw protocol values. Complex schedules, curves and actions without a verified write format are read-only, with original data available. Loading the entire menu can take several minutes.",
+        "unlock": "Unlock changes",
+        "lock": "Lock",
+        "minutes": "min",
+        "unlockTitle": "Unlock changes",
+        "unlockHint": "Without the password this page is read-only. After unlocking, values and MQTT settings can be changed in this browser tab until it is closed, at most 10 minutes after the last change.",
+        "lockHint": "Lock changes now",
+        "password": "Password",
+        "wrongPassword": "Wrong password",
+        "lockedOut": "Too many wrong attempts. Try again in",
+        "lockDisabled": "No password is configured on the gateway, so changes are disabled.",
+        "expired": "Unlock expired. The page is read-only again."
     },
     "complex": {
         "run": "Run…",
@@ -90,6 +101,7 @@
         "commands_disabled": "MQTT commands disabled",
         "invalid_session": "Invalid session",
         "missing_parameter": "Missing parameter",
-        "invalid_request": "Invalid request"
+        "invalid_request": "Invalid request",
+        "locked": "Changes are locked; unlock them with the password"
     }
 }

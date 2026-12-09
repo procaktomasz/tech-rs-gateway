@@ -33,12 +33,14 @@ class MenuApi {
      * @param now Current monotonic time in milliseconds (uint32_t, not wall-clock time).
      * @param token Request token exposed in the returned web snapshot.
      * @param heap Current free heap in bytes for diagnostics.
+     * @param unlock_seconds Remaining unlock time of the requesting browser session, or nullopt
+     * when changes are locked for it.
      * @return HTTP 200 with JSON data, or 400 with a structured invalid_request result.
      * @note Returned response owns its body and retains no model lock.
      */
     static ApiResponse menu(ControllerService& service, const std::string& group,
                             const std::string& offset, uint32_t now, const std::string& token,
-                            size_t heap);
+                            size_t heap, std::optional<uint32_t> unlock_seconds);
     /**
      * @brief Validates a web write envelope and submits it to the controller service.
      * @param service Shared controller service.

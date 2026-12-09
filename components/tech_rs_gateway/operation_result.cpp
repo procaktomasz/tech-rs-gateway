@@ -51,6 +51,8 @@ const char* result_code(ResultCode code) {
         return "missing_parameter";
     case ResultCode::InvalidRequest:
         return "invalid_request";
+    case ResultCode::Locked:
+        return "locked";
     }
 
     return "invalid_request";

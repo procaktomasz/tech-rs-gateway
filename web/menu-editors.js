@@ -98,9 +98,14 @@ function createScalarEditor(i) {
                         value: d.value,
                         expected: d.expected,
                     }),
-                { method: 'POST', headers: { 'X-Tech-Token': appState.meta.token } },
+                { method: 'POST', headers: guardedHeaders() },
             );
             const result = await response.json();
+
+            if (lockedResponse(result)) {
+                return;
+            }
+
             $('message').textContent = formatResult(result);
 
             if (response.ok) {
@@ -143,6 +148,11 @@ function createReadOnlyValue(i) {
         value = ['-2030', '-2000'].includes(i.f[6]) ? tr('na') : `${Number(i.f[6]) / 10} °C`;
     }
 
+    // Numeric menu values show their unit, as the editor does.
+    if (appState.group !== 'SU' && t === 1 && value !== undefined && appState.labels[i.f[11]]) {
+        value = `${value} ${labelFor(i.f[11])}`;
+    }
+
     if (appState.group !== 'SU' && t === 10 && ['0', '1'].includes(value)) {
         value = tr(value === '1' ? 'on' : 'off');
     }
@@ -170,19 +180,25 @@ function createReadOnlyValue(i) {
 /**
  * Builds one record row with its appropriate editor, action or read-only display.
  *
+ * Editors and actions appear only while changes are unlocked; otherwise values are read-only.
  * Uses current connection/write state to disable controls; creating the row does not transmit.
  * @param {MenuItem} i Record from the currently loaded menu, including parsed fields and capability flags.
  * @returns {HTMLElement} Detached article element with bound UI handlers.
  */
 function createMenuRow(i) {
     const box = el('article', undefined, 'item' + (!i.visible ? ' hidden' : '')),
-        t = Number(i.f[2]);
-    const line = el('div', undefined, 'row' + (t === 10 || !i.writable ? ' simple' : '')),
+        t = Number(i.f[2]),
+        editable = unlocked();
+    const line = el(
+            'div',
+            undefined,
+            'row' + (t === 10 || !i.writable || !editable ? ' simple' : ''),
+        ),
         title = el('div', display(i), 'title'),
         controls = el('div', undefined, 'controls');
     line.append(title);
 
-    if (i.action) {
+    if (i.action && editable) {
         const action = el('button', ct('run'), 'action-button');
         action.disabled = !appState.meta.online || appState.meta.busy || appState.submitting;
         action.onclick = () => showAction(i);
@@ -195,7 +211,7 @@ function createMenuRow(i) {
         const view = el('button', ct('view'), 'action-button');
         view.onclick = () => showSchedule(i);
         controls.append(view);
-    } else if (i.writable) {
+    } else if (i.writable && editable) {
         controls.append(createScalarEditor(i));
     } else {
         controls.append(createReadOnlyValue(i));

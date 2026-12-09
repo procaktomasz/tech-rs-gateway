@@ -31,6 +31,9 @@ const appState = {
     detailItem: null,
     submitting: false,
     mqttPasswordStored: false,
+    session: '',
+    unlockSeconds: null,
+    afterUnlock: null,
 };
 const groups = { MU: 1, MI: 1, MS: 1, SU: 1 };
 /**

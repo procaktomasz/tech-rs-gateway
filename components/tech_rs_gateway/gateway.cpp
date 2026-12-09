@@ -14,10 +14,11 @@ TechGateway& TechGateway::instance() {
     return gateway;
 }
 
-void TechGateway::start(esphome::uart::UARTComponent* uart, bool experimental_actions) {
+void TechGateway::start(esphome::uart::UARTComponent* uart, bool experimental_actions,
+                        const char* write_password) {
     uart_ = uart;
     ControllerService::instance().set_experimental_actions(experimental_actions);
-    DynamicMenuWeb::instance().start();
+    DynamicMenuWeb::instance().start(write_password ? write_password : "");
     MenuMqtt::instance().start();
 }
 

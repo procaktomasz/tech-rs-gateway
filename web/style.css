@@ -569,3 +569,50 @@ dialog pre {
     margin-top: 8px;
     line-height: 1.5;
 }
+#lock-toggle {
+    font-size: 13px;
+    padding: 7px 10px;
+    white-space: nowrap;
+}
+#lock-toggle.unlocked {
+    background: var(--soft);
+    border-color: var(--accent);
+    color: var(--accent);
+}
+#unlock-dialog {
+    max-width: 420px;
+}
+#unlock-close {
+    float: right;
+    border: 0;
+}
+#unlock-form {
+    display: block;
+}
+#unlock-hint {
+    font-size: 13px;
+    color: var(--muted);
+}
+#unlock-form .unlock-field {
+    display: block;
+    margin: 14px 0;
+    font-size: 13px;
+}
+#unlock-form .unlock-field > input {
+    display: block;
+    width: 100%;
+    margin-top: 5px;
+}
+#unlock-error {
+    font-size: 13px;
+    color: #c95a43;
+}
+@media (max-width: 550px) {
+    header {
+        flex-wrap: wrap;
+    }
+    #lock-toggle {
+        font-size: 12px;
+        padding: 6px 8px;
+    }
+}

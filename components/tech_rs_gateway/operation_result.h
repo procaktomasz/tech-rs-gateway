@@ -27,7 +27,8 @@ enum class ResultCode {
     CommandsDisabled,
     InvalidSession,
     MissingParameter,
-    InvalidRequest
+    InvalidRequest,
+    Locked
 };
 
 /** @brief Owned, machine-readable result. Item and value identify the operation. */

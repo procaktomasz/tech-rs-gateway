@@ -279,11 +279,16 @@ function showAction(i) {
                         expected: i.raw,
                         action: '1',
                     }),
-                { method: 'POST', headers: { 'X-Tech-Token': appState.meta.token } },
+                { method: 'POST', headers: guardedHeaders() },
             );
             const result = await response.json();
-            $('message').textContent = formatResult(result);
             $('complex').close();
+
+            if (lockedResponse(result)) {
+                return;
+            }
+
+            $('message').textContent = formatResult(result);
             await load();
         } catch (e) {
             $('message').textContent = e.message;

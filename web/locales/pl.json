@@ -29,7 +29,18 @@
         "readonly": "Tylko odczyt",
         "raw": "Dane protokołu",
         "empty": "Brak pozycji. Sterownik przesyła je stopniowo.",
-        "help": "Edytory liczb używają surowych wartości protokołu. Złożone harmonogramy, krzywe i akcje bez potwierdzonego formatu zapisu są dostępne tylko do odczytu wraz z danymi źródłowymi. Wczytanie całego menu może potrwać kilka minut."
+        "help": "Edytory liczb używają surowych wartości protokołu. Złożone harmonogramy, krzywe i akcje bez potwierdzonego formatu zapisu są dostępne tylko do odczytu wraz z danymi źródłowymi. Wczytanie całego menu może potrwać kilka minut.",
+        "unlock": "Odblokuj zmiany",
+        "lock": "Zablokuj",
+        "minutes": "min",
+        "unlockTitle": "Odblokowanie zmian",
+        "unlockHint": "Bez hasła strona jest tylko do odczytu. Po odblokowaniu zmiany wartości i ustawień MQTT są możliwe w tej karcie przeglądarki do jej zamknięcia, najdłużej 10 minut od ostatniej zmiany.",
+        "lockHint": "Zablokuj zmiany teraz",
+        "password": "Hasło",
+        "wrongPassword": "Nieprawidłowe hasło",
+        "lockedOut": "Zbyt wiele błędnych prób. Spróbuj ponownie za",
+        "lockDisabled": "Hasło nie jest ustawione w konfiguracji bramki, więc zmiany są wyłączone.",
+        "expired": "Odblokowanie wygasło. Strona jest znowu tylko do odczytu."
     },
     "complex": {
         "run": "Uruchom…",
@@ -90,6 +101,7 @@
         "commands_disabled": "Polecenia MQTT wyłączone",
         "invalid_session": "Nieprawidłowa sesja",
         "missing_parameter": "Brak parametru",
-        "invalid_request": "Nieprawidłowe żądanie"
+        "invalid_request": "Nieprawidłowe żądanie",
+        "locked": "Zmiany zablokowane; odblokuj je hasłem"
     }
 }

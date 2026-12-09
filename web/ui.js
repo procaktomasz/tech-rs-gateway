@@ -22,6 +22,7 @@ function updateInterface() {
         b.textContent = tr(b.dataset.group);
     }
 
+    lockChrome();
     $('connection').textContent = appState.meta.online
         ? '● ' + tr('connected')
         : '○ ' + tr('disconnected');

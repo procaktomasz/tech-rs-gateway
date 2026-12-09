@@ -20,9 +20,12 @@ class TechGateway {
      * @brief Connects subsystem callbacks and starts local services.
      * @param uart Initialized UART component that outlives the gateway; non-owning pointer.
      * @param experimental_actions Enable web-confirmed experimental action writes.
+     * @param write_password Password that unlocks changes on the web page; empty keeps the
+     * page read-only.
      * @note Call once at boot from the ESPHome main loop; does not change a heating target.
      */
-    void start(esphome::uart::UARTComponent* uart, bool experimental_actions);
+    void start(esphome::uart::UARTComponent* uart, bool experimental_actions,
+               const char* write_password);
 
     /// Services received bytes, pending writes and reconnects; call regularly on the main loop.
     void loop();

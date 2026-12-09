@@ -29,7 +29,18 @@
         "readonly": "Pouze čtení",
         "raw": "Protokolová data",
         "empty": "Zatím žádné položky. Regulátor je postupně posílá.",
-        "help": "Číselné editory používají nezměněné protokolové hodnoty. Složité rozvrhy, křivky a akce bez ověřeného formátu jsou zobrazené včetně původních dat, pouze pro čtení. Načtení všech částí menu může trvat několik minut."
+        "help": "Číselné editory používají nezměněné protokolové hodnoty. Složité rozvrhy, křivky a akce bez ověřeného formátu jsou zobrazené včetně původních dat, pouze pro čtení. Načtení všech částí menu může trvat několik minut.",
+        "unlock": "Odemknout změny",
+        "lock": "Zamknout",
+        "minutes": "min",
+        "unlockTitle": "Odemknutí změn",
+        "unlockHint": "Bez hesla je stránka pouze pro čtení. Po odemknutí lze měnit hodnoty a nastavení MQTT v této kartě prohlížeče do jejího zavření, nejdéle 10 minut od poslední změny.",
+        "lockHint": "Zamknout změny hned",
+        "password": "Heslo",
+        "wrongPassword": "Nesprávné heslo",
+        "lockedOut": "Příliš mnoho chybných pokusů. Zkuste to znovu za",
+        "lockDisabled": "Heslo není v konfiguraci brány nastaveno, změny jsou proto vypnuté.",
+        "expired": "Odemknutí vypršelo. Stránka je opět pouze pro čtení."
     },
     "complex": {
         "run": "Spustit…",
@@ -90,6 +101,7 @@
         "commands_disabled": "MQTT příkazy vypnuté",
         "invalid_session": "Neplatná relace",
         "missing_parameter": "Chybí parametr",
-        "invalid_request": "Neplatný požadavek"
+        "invalid_request": "Neplatný požadavek",
+        "locked": "Změny jsou zamčené; odemkněte je heslem"
     }
 }

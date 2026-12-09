@@ -15,6 +15,7 @@
             </h1>
             <div class="head-tools">
                 <span id="connection">…</span>
+                <button id="lock-toggle" type="button">🔒</button>
                 <select id="language" aria-label="Language">
                     <option value="cs">Čeština</option>
                     <option value="pl">Polski</option>
@@ -124,12 +125,34 @@
                 </div>
             </form>
         </dialog>
+        <dialog id="unlock-dialog">
+            <button id="unlock-close" aria-label="Close">✕</button>
+            <h2 id="unlock-title"></h2>
+            <form id="unlock-form">
+                <p id="unlock-hint"></p>
+                <label class="unlock-field">
+                    <span id="unlock-label"></span>
+                    <input
+                        id="unlock-password"
+                        type="password"
+                        maxlength="128"
+                        required
+                        autocomplete="current-password"
+                    />
+                </label>
+                <p id="unlock-error" role="status"></p>
+                <div class="dialog-buttons">
+                    <button id="unlock-submit" type="submit" class="save"></button>
+                </div>
+            </form>
+        </dialog>
         <script src="locales.js"></script>
         <script src="build-info.js"></script>
         <script src="menu-complex.js"></script>
         <script src="dictionary.js"></script>
         <script src="state.js"></script>
         <script src="ui.js"></script>
+        <script src="write-lock.js"></script>
         <script src="menu-api.js"></script>
         <script src="menu-editors.js"></script>
         <script src="menu-renderer.js"></script>

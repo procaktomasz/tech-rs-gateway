@@ -30,6 +30,7 @@ function mqttStatus(s) {
  * Fetches settings and opens the MQTT dialog with blank password input.
  *
  * No settings are saved. The server reports only password_set; the actual password is never fetched.
+ * Settings are available only while changes are unlocked; otherwise the password dialog opens.
  * @returns {Promise<void>} Resolves after loading or displaying a fetch error.
  */
 async function openMqtt() {
@@ -37,13 +38,17 @@ async function openMqtt() {
     $('mqtt-error').textContent = '';
 
     try {
-        const r = await fetch('/api/mqtt');
+        const r = await fetch('/api/mqtt', { headers: guardedHeaders() });
+        const s = await r.json();
+
+        if (lockedResponse(s)) {
+            openUnlock(openMqtt);
+            return;
+        }
 
         if (!r.ok) {
             throw Error('HTTP ' + r.status);
         }
-
-        const s = await r.json();
 
         for (const [id, key] of [
             ['mq-host', 'host'],
@@ -81,7 +86,13 @@ async function refreshMqtt() {
     }
 
     try {
-        const s = await (await fetch('/api/mqtt')).json();
+        const s = await (await fetch('/api/mqtt', { headers: guardedHeaders() })).json();
+
+        if (lockedResponse(s)) {
+            $('mqtt-dialog').close();
+            return;
+        }
+
         mqttStatus(s);
     } catch (e) {
         $('mqtt-error').textContent = e.message;
@@ -118,13 +129,15 @@ function initializeMqttSettings() {
             };
             const response = await fetch('/api/mqtt', {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-Tech-Token': appState.meta.token,
-                },
+                headers: guardedHeaders({ 'Content-Type': 'application/json' }),
                 body: JSON.stringify(settings),
             });
             const result = await response.json();
+
+            if (lockedResponse(result)) {
+                $('mqtt-dialog').close();
+                return;
+            }
 
             if (!response.ok || result.error) {
                 throw Error(result.error || 'HTTP ' + response.status);

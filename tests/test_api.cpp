@@ -17,8 +17,14 @@ int main() {
     assert(MenuApi::write(service, true, "MU:101", std::nullopt, "30", false, peer.now).status ==
            400);
     assert(MenuApi::write(service, true, "MU:101", "31", "29", false, peer.now).status == 409);
-    assert(MenuApi::menu(service, "MU", "-1", peer.now, "secret", 100000).status == 400);
-    assert(MenuApi::menu(service, "MU", "0", peer.now, "secret", 100000).status == 200);
+    assert(MenuApi::menu(service, "MU", "-1", peer.now, "secret", 100000, std::nullopt).status ==
+           400);
+    const auto locked = MenuApi::menu(service, "MU", "0", peer.now, "secret", 100000, std::nullopt);
+    assert(locked.status == 200);
+    assert(locked.body.find("\"unlock_seconds\":null") != std::string::npos);
+    const auto open = MenuApi::menu(service, "MU", "0", peer.now, "secret", 100000, 600);
+    assert(open.body.find("\"unlock_seconds\":600") != std::string::npos);
+    assert(std::string(result_code(ResultCode::Locked)) == "locked");
     // A delayed/error HTTP response can be retained without holding the model lock.
     const auto error = MenuApi::write(service, true, "MU:101", "99", "30", false, peer.now);
     auto task = std::async(std::launch::async, [&] {

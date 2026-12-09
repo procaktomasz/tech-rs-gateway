@@ -4,14 +4,33 @@
 #include "dynamic_menu.h"
 #include "dynamic_menu_assets.h"
 #include "esp_random.h"
+#include "esp_timer.h"
+#include "esphome/core/log.h"
 #include "label_dictionary_data.h"
 #include "menu_api.h"
 #include "menu_mqtt.h"
 
 namespace {
+constexpr const char* TAG = "tech_rs";
+constexpr const char* JSON_TYPE = "application/json";
+constexpr const char* LOCKED = "{\"error\":\"locked\",\"code\":\"locked\"}";
+
 std::string request_path(AsyncWebServerRequest* request) {
     char buffer[AsyncWebServerRequest::URL_BUF_SIZE];
     return std::string(request->url_to(buffer));
+}
+
+/// Milliseconds since boot as a 64-bit value, so session times never wrap.
+uint64_t uptime_ms() {
+    return static_cast<uint64_t>(esp_timer_get_time() / 1000);
+}
+
+/// 128 random bits as 32 hexadecimal characters.
+std::string random_hex() {
+    char text[33];
+    snprintf(text, sizeof(text), "%08lx%08lx%08lx%08lx", (unsigned long)esp_random(),
+             (unsigned long)esp_random(), (unsigned long)esp_random(), (unsigned long)esp_random());
+    return text;
 }
 } // namespace
 
@@ -29,6 +48,7 @@ void DynamicMenuWeb::reply(AsyncWebServerRequest* r, int code, const char* type,
                          : code == 403 ? "403 Forbidden"
                          : code == 405 ? "405 Method Not Allowed"
                          : code == 409 ? "409 Conflict"
+                         : code == 429 ? "429 Too Many Requests"
                                        : "200 OK";
     httpd_resp_set_status(*r, status);
     res->addHeader("Cache-Control", "no-store");
@@ -42,11 +62,14 @@ DynamicMenuWeb& DynamicMenuWeb::instance() {
     return w;
 }
 
-void DynamicMenuWeb::start() {
-    char token[33];
-    snprintf(token, sizeof(token), "%08lx%08lx%08lx%08lx", (unsigned long)esp_random(),
-             (unsigned long)esp_random(), (unsigned long)esp_random(), (unsigned long)esp_random());
-    token_ = token;
+void DynamicMenuWeb::start(const std::string& write_password) {
+    token_ = random_hex();
+    lock_.configure(write_password);
+
+    if (!lock_.enabled()) {
+        ESP_LOGW(TAG, "No write password configured: the web page stays read-only");
+    }
+
     auto* base = esphome::web_server_base::global_web_server_base;
     base->add_handler(this);
     base->init();
@@ -55,7 +78,100 @@ void DynamicMenuWeb::start() {
 bool DynamicMenuWeb::canHandle(AsyncWebServerRequest* r) const {
     const auto u = request_path(r);
     return u == "/" || u == "/api/menu" || u == "/api/write" || u == "/labels.gz" ||
-           u == "/api/mqtt";
+           u == "/api/mqtt" || u == "/api/unlock" || u == "/api/lock";
+}
+
+bool DynamicMenuWeb::read_body(AsyncWebServerRequest* r, size_t limit, std::string& body) {
+    const size_t size = r->contentLength();
+
+    if (!size || size > limit) {
+        return false;
+    }
+
+    body.assign(size, '\0');
+    size_t read = 0;
+
+    while (read < size) {
+        int n = httpd_req_recv(*r, &body[read], size - read);
+
+        if (n <= 0) {
+            return false;
+        }
+
+        read += n;
+    }
+
+    return true;
+}
+
+bool DynamicMenuWeb::guarded(AsyncWebServerRequest* r) const {
+    return tech_rs_gateway::MenuApi::authorized(
+        r->get_header("X-Tech-Token"), r->get_header("Origin"), r->get_header("Host"), token_);
+}
+
+std::optional<uint64_t> DynamicMenuWeb::unlocked(AsyncWebServerRequest* r, bool touch) {
+    return lock_.remaining(r->get_header("X-Tech-Unlock"), uptime_ms(), touch);
+}
+
+void DynamicMenuWeb::handle_unlock(AsyncWebServerRequest* r, bool open) {
+    if (r->method() != HTTP_POST) {
+        reply(r, 405, "text/plain");
+        return;
+    }
+
+    if (!guarded(r)) {
+        reply(r, 403, JSON_TYPE,
+              tech_rs_gateway::OperationResult{tech_rs_gateway::ResultCode::InvalidSession}.json());
+        return;
+    }
+
+    if (!open) {
+        lock_.lock(r->get_header("X-Tech-Unlock"));
+        reply(r, 200, JSON_TYPE, "{\"code\":\"locked\"}");
+        return;
+    }
+
+    std::string body, password;
+
+    const bool valid =
+        read_body(r, 256, body) && esphome::json::parse_json(body, [&](JsonObject obj) {
+            if (!obj["password"].is<const char*>()) {
+                return false;
+            }
+
+            password = obj["password"].as<const char*>();
+            return true;
+        });
+
+    if (!valid) {
+        reply(r, 400, JSON_TYPE, "{\"code\":\"invalid_request\"}");
+        return;
+    }
+
+    const auto session = random_hex();
+    const uint64_t now = uptime_ms();
+    using Unlock = tech_rs_gateway::WriteLock::Unlock;
+
+    switch (lock_.unlock(password, session, now)) {
+    case Unlock::Granted:
+        ESP_LOGI(TAG, "Web changes unlocked");
+        reply(r, 200, JSON_TYPE,
+              "{\"code\":\"unlocked\",\"session\":\"" + session + "\",\"seconds\":" +
+                  std::to_string(tech_rs_gateway::WriteLock::IDLE_MS / 1000) + "}");
+        return;
+    case Unlock::Denied:
+        ESP_LOGW(TAG, "Web unlock refused: wrong password");
+        reply(r, 403, JSON_TYPE, "{\"code\":\"wrong_password\"}");
+        return;
+    case Unlock::LockedOut:
+        reply(r, 429, JSON_TYPE,
+              "{\"code\":\"locked_out\",\"seconds\":" +
+                  std::to_string((lock_.retry_after(now) + 999) / 1000) + "}");
+        return;
+    case Unlock::Disabled:
+        reply(r, 403, JSON_TYPE, "{\"code\":\"lock_disabled\"}");
+        return;
+    }
 }
 
 void DynamicMenuWeb::handleRequest(AsyncWebServerRequest* r) {
@@ -63,6 +179,11 @@ void DynamicMenuWeb::handleRequest(AsyncWebServerRequest* r) {
 
     if (path == "/api/mqtt") {
         handle_mqtt(r);
+        return;
+    }
+
+    if (path == "/api/unlock" || path == "/api/lock") {
+        handle_unlock(r, path == "/api/unlock");
         return;
     }
 
@@ -81,16 +202,29 @@ void DynamicMenuWeb::handleRequest(AsyncWebServerRequest* r) {
     auto& service = ControllerService::instance();
 
     if (path == "/api/menu" && r->method() == HTTP_GET) {
+        std::optional<uint32_t> unlock_seconds;
+
+        if (const auto left = unlocked(r, false)) {
+            unlock_seconds = static_cast<uint32_t>((*left + 999) / 1000);
+        }
+
         const auto response = tech_rs_gateway::MenuApi::menu(
             service, parameter("group").value_or("MU"), parameter("offset").value_or("0"),
-            esphome::millis(), token_, esp_get_free_heap_size());
+            esphome::millis(), token_, esp_get_free_heap_size(), unlock_seconds);
         reply(r, response.status, "application/json", response.body);
         return;
     }
 
     if (path == "/api/write" && r->method() == HTTP_POST) {
-        const bool authorized = tech_rs_gateway::MenuApi::authorized(
-            r->get_header("X-Tech-Token"), r->get_header("Origin"), r->get_header("Host"), token_);
+        const bool authorized = guarded(r);
+
+        // A valid request token is not enough: changes need a password-unlocked session.
+        if (authorized && !unlocked(r, true)) {
+            reply(r, 403, JSON_TYPE,
+                  tech_rs_gateway::OperationResult{tech_rs_gateway::ResultCode::Locked}.json());
+            return;
+        }
+
         const auto response = tech_rs_gateway::MenuApi::write(
             service, authorized, parameter("key"), parameter("value"), parameter("expected"),
             parameter("action") == "1", esphome::millis());
@@ -102,8 +236,13 @@ void DynamicMenuWeb::handleRequest(AsyncWebServerRequest* r) {
 }
 
 void DynamicMenuWeb::handle_mqtt(AsyncWebServerRequest* r) {
-
+    // MQTT settings, including reading them, are available only to an unlocked session.
     if (r->method() == HTTP_GET) {
+        if (!unlocked(r, false)) {
+            reply(r, 403, JSON_TYPE, LOCKED);
+            return;
+        }
+
         reply(r, 200, "application/json", MenuMqtt::instance().settings_json());
         return;
     }
@@ -113,33 +252,21 @@ void DynamicMenuWeb::handle_mqtt(AsyncWebServerRequest* r) {
         return;
     }
 
-    auto token = r->get_header("X-Tech-Token"), origin = r->get_header("Origin"),
-         host = r->get_header("Host");
-
-    if (!tech_rs_gateway::MenuApi::authorized(token, origin, host, token_)) {
+    if (!guarded(r)) {
         reply(r, 403, "application/json", "{\"error\":\"Invalid session\"}");
         return;
     }
 
-    const size_t size = r->contentLength();
-
-    if (!size || size > 2048) {
-        reply(r, 400, "application/json", "{\"error\":\"Invalid body size\"}");
+    if (!unlocked(r, true)) {
+        reply(r, 403, JSON_TYPE, LOCKED);
         return;
     }
 
-    std::string body(size, '\0');
-    size_t read = 0;
+    std::string body;
 
-    while (read < size) {
-        int n = httpd_req_recv(*r, &body[read], size - read);
-
-        if (n <= 0) {
-            reply(r, 400, "application/json", "{\"error\":\"Incomplete request\"}");
-            return;
-        }
-
-        read += n;
+    if (!read_body(r, 2048, body)) {
+        reply(r, 400, "application/json", "{\"error\":\"Invalid request body\"}");
+        return;
     }
 
     MqttSettings next = MenuMqtt::instance().configuration();

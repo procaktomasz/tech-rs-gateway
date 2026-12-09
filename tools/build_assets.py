@@ -84,6 +84,7 @@ def render_html(identity=None):
         "app.js": (web / "app.js").read_text(),
         "state.js": (web / "state.js").read_text(),
         "ui.js": (web / "ui.js").read_text(),
+        "write-lock.js": (web / "write-lock.js").read_text(),
         "menu-api.js": (web / "menu-api.js").read_text(),
         "menu-editors.js": (web / "menu-editors.js").read_text(),
         "menu-renderer.js": (web / "menu-renderer.js").read_text(),
